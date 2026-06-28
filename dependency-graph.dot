@@ -1,0 +1,77 @@
+// Dependency graph for game-provider (generated from import analysis)
+// Nodes: modules/services/controllers/database/redis/engine/admin panels
+
+digraph game_provider {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f2f2f2"];
+
+  AppModule -> DatabaseModule;
+  AppModule -> RedisModule;
+  AppModule -> HealthModule;
+  AppModule -> AgentModule;
+  AppModule -> WebhookModule;
+  AppModule -> AdminModule;
+  AppModule -> GamesModule;
+  AppModule -> PoolModule;
+
+  // DatabaseModule (TypeORM entities)
+  DatabaseModule -> Agent[ label="entities: Agent, AgentTransaction,..." ];
+  DatabaseModule -> GameSession;
+  DatabaseModule -> GameRound;
+
+  // Agent flow
+  AgentModule -> AgentController;
+  AgentModule -> AgentService;
+  AgentController -> AgentService;
+  AgentService -> RedisService [label="session tokens, cache"]; 
+  AgentService -> Agent [label="uses repository"];
+
+  // Games flow
+  GamesModule -> GamesController;
+  GamesController -> SlotEngine;
+  GamesController -> WebhookService;
+  GamesController -> GameSettingsService;
+  GamesController -> PoolService;
+  GamesController -> GameSession;
+  GamesController -> Transaction;
+
+  // Pool
+  PoolModule -> PoolController;
+  PoolController -> PoolService;
+  PoolService -> AgentPool;
+  PoolService -> PoolTransaction;
+  PoolService -> TransactionRepository;
+
+  // Webhooks
+  WebhookModule -> WebhookService;
+  WebhookService -> Agent [label="reads webhook URLs/secrets"];
+  WebhookService -> RedisService;
+
+  // Infra
+  RedisModule -> RedisService;
+  HealthModule -> HealthController;
+
+  // Admin/Agent panels (Next.js) - external clients
+  AdminPanel [shape=folder, fillcolor="#e8f5ff", label="Admin Panel (Next.js)"];
+  AgentPanel [shape=folder, fillcolor="#e8ffe8", label="Agent Panel (Next.js)"];
+  BetSimulator [shape=folder, fillcolor="#fff5e6", label="Bet Simulator"];
+
+  AdminPanel -> API [label="calls /api/v1/admin"];
+  AgentPanel -> API [label="calls /api/v1/agent"];
+  BetSimulator -> API [label="calls /api/v1/agent auth/sessions"];
+
+  API [shape=ellipse, fillcolor="#ffffff"];
+  API -> AppModule;
+
+  // Notes / evidence mapping
+  subgraph cluster_evidence {
+    label = "evidence";
+    fontsize=10;
+    color=transparent;
+    AppModule_evidence [label="src/app.module.ts", shape=note];
+    AgentService_evidence [label="src/agent/agent.service.ts", shape=note];
+    GamesController_evidence [label="src/games/games.controller.ts", shape=note];
+    DatabaseModule_evidence [label="src/database/database.module.ts", shape=note];
+    RedisService_evidence [label="src/redis/redis.service.ts", shape=note];
+  }
+}
